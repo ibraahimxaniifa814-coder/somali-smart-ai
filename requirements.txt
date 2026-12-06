@@ -1,5 +1,5 @@
 
-google-genai>=1.0.0,<2
+google-genai>=2.33.0,<3
 python-telegram-bot>=22.0,<23
 
 
