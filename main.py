@@ -141,14 +141,14 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = update.effective_message
     chat_id = update.effective_chat.id
 
+    
     try:
         await context.bot.send_chat_action(
             chat_id=chat_id,
             action="typing"
         )
 
-        
-answer = await get_answer(chat_id, message.text)
+        answer = await get_answer(chat_id, message.text)
 
         await message.reply_text(answer[:4000])
 
@@ -157,6 +157,7 @@ answer = await get_answer(chat_id, message.text)
         await message.reply_text(
             "maxa kaqaldn cabtoy ma thy gashi kudhashy wsee."
         )
+
 
 
 # IMAGE AI
