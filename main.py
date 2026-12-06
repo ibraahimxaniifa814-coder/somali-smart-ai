@@ -147,7 +147,8 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             action="typing"
         )
 
-        answer = await get_answer(chat_id, message.text)
+        
+answer = await get_answer(chat_id, message.text)
 
         await message.reply_text(answer[:4000])
 
