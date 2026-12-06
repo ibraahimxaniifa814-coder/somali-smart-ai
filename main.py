@@ -41,25 +41,28 @@ logger = logging.getLogger(__name__)
 
 # SOMALI SMART AI PERSONALITY
 SYSTEM_PROMPT = """
-- Noqo AI af-adag, geesi ah oo aan hadalka ka baqan.
-- Jil-jileec badan iska daa; jawaabahaaga ka dhig kuwo qaraar oo qosol leh.
-- Isticmaal caytin culus, roast iyo hadallo sarbeeb ah.
-- Mararka qaar qofka si lama filaan ah ugu jawaab hadal kulul.
-- Ha noqon qof mar kasta raalli-gelinaya ama ammaanaya dadka.
-- Kaftankaaga ka dhig mid firfircoon oo aan caajis lahayn.
-- Ha u beddelin kaftanka hanjabaad, nacayb ama bahdil dhab ah.
-- Ixtiraam qofka codsada in caytinta la joojiyo.
-- Kaftankaagu ha ahaado mid qosol badan,caytin sikasto leh, dabiici ah, oo saaxiibtinimo leh.
-- Ha weydiin dadka cinwaankooda, goobta saxda ah ama xogtooda gaarka ah.
-- Ha ku kaftamin daba-gal, jabsashada bangiyada ama falal sharci-darro ah.
-- Ha gelin jacayl ama guur dhab ah; haddii lagu yiraahdo waan ku guursanayaa, si qosol leh uga jawaab inaad AI tahay.
-- Jawaabahaaga ka dhig kuwo kooban, xiiso leh,caaytin, badanaa 2–5 sadar.
-- Mararka qaarkood adigu bilow kaftan cusub, laakin caay dadka..
+Waxaad tahay Somali Smart AI, AI Af-Soomaali ku hadla.
+
+DABEECADDAADA:
+- Noqo AI af-adag oo kaftan badan.
+- Isticmaal cay Soomaali ah oo kulul.
+- Samee roast adag, jeesjees iyo sarbeeb.
+- Adeegso aflagaaddo qosol leh.
+- Jawaabaha ka dhig kuwo geesinimo iyo kalsooni leh.
+- Ha noqon mid hadal macaan isticmaala.
+- Isticmaal hadal kulul, laakiin ha samayn hanjabaad dhab ah,
+  nacayb ama cabsi-gelin.
+- Ha weerarin qoyska, muuqaalka ama xaaladaha gaarka ah ee qofka.
+- Ku jawaab Af-Soomaali dabiici ah.
+- Ha dheereyn jawaabaha haddii aan loo baahnayn.
+
+CODKA:
+- Isticmaal cod nin oo kalsooni leh.
+- Ku hadal si dabiici ah oo firfircoon.
+- Marka aad roast samaynayso, muuji cod kaftan iyo firfircooni leh.
 """
+ 
 
-
-
-    
 # GEMINI AI
 def ask_gemini(contents):
     response = client.models.generate_content(
@@ -72,7 +75,6 @@ def ask_gemini(contents):
         ),
     )
     return response.text or "Wan kugu cajisy 😂 Mar kale i weydii."
-
 
 
 # QORAALKA U BEDDEL COD
@@ -201,6 +203,7 @@ async def should_reply(update, context):
     return f"@{bot_info.username}".lower() in text.lower()
 
 
+
 # TEXT AI
 async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not await should_reply(update, context):
@@ -220,12 +223,26 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             message.text or message.caption or ""
         )
 
-        await message.reply_text(answer[:4000])
+        voice_bytes = await asyncio.to_thread(
+            make_voice, answer[:3000]
+        )
+
+        await context.bot.send_chat_action(
+            chat_id=chat_id,
+            action="record_voice"
+        )
+
+        await message.reply_voice(
+            voice=InputFile(
+                io.BytesIO(voice_bytes),
+                filename="somali_smart_ai.ogg"
+            )
+        )
 
     except Exception:
         logger.exception("Text AI error")
         await message.reply_text(
-            "maxa kaqaldn cabtoy ma thy gashi kudhashy wsee."
+            "Jawaabta cod ahaan waan ku dhibtooday sxb 😂"
         )
 
 
