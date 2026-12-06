@@ -92,7 +92,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "Asc! 🇸🇴🤖\n\n"
         "Anigu waxaan ahay Somali Smart AI.\n"
-        "wxa ileh 亗 𝑰𝑩𝑹𝑶𝒁 🖤 kadnbeya ninka wa ninki idinqaby🤭.\"
+        "wxa ileh 亗 𝑰𝑩𝑹𝑶𝒁 🖤 kadnbeya ninka wa ninki idinqaby🤭."
         "Waxaan leeyahay aqoon, kaftan, qaraaxo iyo sheeko!\n\n"
         "I weydii wax kasta 😂🔥"
     )
