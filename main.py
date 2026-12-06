@@ -59,7 +59,8 @@ SYSTEM_PROMPT = """
 
 
 
-    # QORAALKA U BEDDEL COD
+    
+# QORAALKA U BEDDEL COD
 def make_voice(text):
     interaction = tts_client.interactions.create(
         model="gemini-3.8-flash-lite-tts",
@@ -105,10 +106,13 @@ def make_voice(text):
     output.seek(0)
     return output.read()
 
+
+# HELISTA JAWAABTA AI
 async def get_answer(chat_id, prompt, media=None):
     previous = history.get(chat_id, [])
 
     conversation = "\n".join(previous[-10:])
+
     text_prompt = (
         f"Wada sheekaysigii hore:\n{conversation}\n\n"
         f"Fariinta cusub:\n{prompt}"
@@ -119,7 +123,10 @@ async def get_answer(chat_id, prompt, media=None):
     if media:
         contents.append(media)
 
-    answer = await asyncio.to_thread(ask_gemini, contents)
+    answer = await asyncio.to_thread(
+        ask_gemini,
+        contents
+    )
 
     history.setdefault(chat_id, []).extend([
         f"Qof: {prompt}",
@@ -131,29 +138,17 @@ async def get_answer(chat_id, prompt, media=None):
     return answer
 
 
+
 # START COMMAND
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "Asc! 🇸🇴🤖\n\n"
         "Anigu waxaan ahay Somali Smart AI.\n"
-        "wxa ileh 亗 𝑰𝑩𝑹𝑶𝒁 🖤 kadnbeya ninka wa ninki idinqaby🤭."
+        "wxa ileh 亗 𝑰𝑩𝑹𝑶𝒁 🖤 kadnbeya ninka wa ninki idinqaby🤭.\n\n"
         "Waxaan leeyahay aqoon, kaftan, qaraaxo iyo sheeko!\n\n"
         "I weydii wax kasta 😂🔥"
     )
 
-
-# HELP COMMAND
-async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(
-        "🤖 SOMALI SMART AI\n\n"
-        "💬 I weydii su'aalo.\n"
-        "😂 Kaftan ila samee.\n"
-        "🔥 Roast ila samee.\n"
-        "🖼️ Sawir ii soo dir.\n"
-        "🎤 Cod ii soo dir.\n\n"
-        "Private chat: si toos ah ayaan kuugu jawaabayaa.\n"
-        "Group: i xus ama fariintayda iigu jawaab."
-    )
 
 
 # GROUP MESSAGE FILTER
@@ -191,7 +186,10 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             action="typing"
         )
 
-        answer = await get_answer(chat_id, message.text)
+        answer = await get_answer(
+            chat_id,
+            message.text or message.caption or ""
+        )
 
         await message.reply_text(answer[:4000])
 
@@ -200,6 +198,7 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await message.reply_text(
             "maxa kaqaldn cabtoy ma thy gashi kudhashy wsee."
         )
+
 
 
 # IMAGE AI
@@ -217,8 +216,14 @@ async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
 
         photo = message.photo[-1]
-        telegram_file = await context.bot.get_file(photo.file_id)
-        image_bytes = bytes(await telegram_file.download_as_bytearray())
+
+        telegram_file = await context.bot.get_file(
+            photo.file_id
+        )
+
+        image_bytes = bytes(
+            await telegram_file.download_as_bytearray()
+        )
 
         media = types.Part.from_bytes(
             data=image_bytes,
@@ -235,7 +240,9 @@ async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     except Exception:
         logger.exception("Image AI error")
-        await message.reply_text("Sawirka waan ku dhibtooday sxb 😂")
+        await message.reply_text(
+            "Sawirka waan ku dhibtooday sxb 😂"
+        )
 
 
 # VOICE AI
@@ -271,6 +278,9 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             audio
         )
 
+        if not answer or not answer.strip():
+            raise RuntimeError("Jawaab qoraal ah lama helin!")
+
         await context.bot.send_chat_action(
             chat_id=chat_id,
             action="record_voice"
@@ -280,6 +290,9 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             make_voice,
             answer[:3000]
         )
+
+        if not voice_bytes:
+            raise RuntimeError("Cod lama soo saarin!")
 
         await message.reply_voice(
             voice=InputFile(
