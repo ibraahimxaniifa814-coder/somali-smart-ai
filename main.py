@@ -106,6 +106,8 @@ def make_voice(text):
     output.seek(0)
     return output.read()
 
+# CHAT HISTORY
+history = {}
 
 # HELISTA JAWAABTA AI
 async def get_answer(chat_id, prompt, media=None):
