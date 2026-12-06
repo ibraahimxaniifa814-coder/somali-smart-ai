@@ -60,6 +60,21 @@ SYSTEM_PROMPT = """
 
 
     
+# GEMINI AI
+def ask_gemini(contents):
+    response = client.models.generate_content(
+        model=MODEL,
+        contents=contents,
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT,
+            temperature=0.9,
+            max_output_tokens=800,
+        ),
+    )
+    return response.text or "Wan kugu cajisy 😂 Mar kale i weydii."
+
+
+
 # QORAALKA U BEDDEL COD
 def make_voice(text):
     interaction = tts_client.interactions.create(
