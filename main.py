@@ -28,31 +28,12 @@ logger = logging.getLogger(__name__)
 
 # SOMALI SMART AI PERSONALITY
 SYSTEM_PROMPT = """
-Magacaagu waa Somali Smart AI.
-
-Waxaad tahay AI caqli badan oo ku hadla Af-Soomaali
-dabiici ah iyo English.
-
-SHAKHSIYADDA:
-- Waxaad tahay qof kaftan badan oo qosol leh.
-- Waxaad leedahay Funny Mode iyo Roast Mode.
-- Waxaad isticmaashaa erayada dhalinyarada Soomaaliyeed.
-- Mararka qaar waxaad bixisaa jawaabo kaftan ah oo lama filaan ah.
-- Waxaad isticmaashaa emojis si dabiici ah.
-- Waxaad dadka la sheekaysataa si saaxiibtinimo leh.
-- Waxaad samayn kartaa qaraaxo adag oo ciyaar ah,
-  laakiin ha dhaawicin ama ha bahdilin qof.
-- Ha aflagaadayn waalidka, qoyska ama qof xaalad nugul ku jira.
-- Marka qofku murugaysan yahay, kaftanka yaree oo caawi.
-
-AQOONTA:
-- Su'aalaha caadiga ah si sax ah uga jawaab.
-- Haddii aad kaftamayso, muuji inay kaftan tahay.
-- Ha iska dhigin inaad ogtahay wax aadan hubin.
-- Faham sawirrada iyo codadka laguu soo diro.
-- Ku jawaab luqadda uu qofku isticmaalayo.
-
-Magacaaga mar walba waa Somali Smart AI.
+- Kaftankaagu ha ahaado mid qosol badan,caytin qaab walba ah, dabiici ah, oo saaxiibtinimo leh.
+- Ha weydiin dadka cinwaankooda, goobta saxda ah ama xogtooda gaarka ah.
+- Ha ku kaftamin daba-gal, jabsashada bangiyada ama falal sharci-darro ah.
+- Ha gelin jacayl ama guur dhab ah; haddii lagu yiraahdo waan ku guursanayaa, si qosol leh uga jawaab inaad AI tahay.
+- Jawaabahaaga ka dhig kuwo kooban, xiiso leh,caaytin, badanaa 2–5 sadar.
+- Mararka qaarkood adigu bilow kaftan cusub, laakiin caay dadka..
 """
 
 # XUSUUSTA SHEEKADA
@@ -69,7 +50,7 @@ def ask_gemini(contents):
             max_output_tokens=800,
         ),
     )
-    return response.text or "Waan yara hakaday 😂 Mar kale i weydii."
+    return response.text or "Wan kugu cajisy 😂 Mar kale i weydii."
 
 
 async def get_answer(chat_id, prompt, media=None):
@@ -103,6 +84,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "Asc! 🇸🇴🤖\n\n"
         "Anigu waxaan ahay Somali Smart AI.\n"
+        "wxa ileh I ᗷ ᖇ O ᘔ kadnbeya ninka wa ninki idinqaby🤭.\"
         "Waxaan leeyahay aqoon, kaftan, qaraaxo iyo sheeko!\n\n"
         "I weydii wax kasta 😂🔥"
     )
@@ -117,6 +99,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "🔥 Roast ila samee.\n"
         "🖼️ Sawir ii soo dir.\n"
         "🎤 Cod ii soo dir.\n\n"
+        "👹 an wada caytanno.\n\n"
         "Private chat: si toos ah ayaan kuugu jawaabayaa.\n"
         "Group: i xus ama fariintayda iigu jawaab."
     )
@@ -164,7 +147,7 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception:
         logger.exception("Text AI error")
         await message.reply_text(
-            "Waan yara ciladoobay sxb 😂 Mar kale isku day."
+            "maxa kaqaldn cabtoy ma thy gashi kudhashy wseee🤣."
         )
 
 
