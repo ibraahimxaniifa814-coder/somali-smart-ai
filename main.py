@@ -1,10 +1,15 @@
-
 import os
 import asyncio
 import logging
+import base64
+import io
+
+from pydub import AudioSegment
+
 from google import genai
 from google.genai import types
-from telegram import Update
+
+from telegram import Update, InputFile
 from telegram.ext import (
     Application,
     CommandHandler,
@@ -13,24 +18,26 @@ from telegram.ext import (
     filters,
 )
 
-
 # SETTINGS
-
-import os
 
 BOT_TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-
-
 
 if not BOT_TOKEN or not GEMINI_API_KEY:
     raise RuntimeError("BOT_TOKEN ama GEMINI_API_KEY ayaa maqan!")
 
 client = genai.Client(api_key=GEMINI_API_KEY)
 
+# CODKA AI
+tts_client = genai.Client(
+    api_key=GEMINI_API_KEY,
+    http_options={"api_version": "v1beta"}
+)
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
 
 # SOMALI SMART AI PERSONALITY
 SYSTEM_PROMPT = """
@@ -50,22 +57,53 @@ SYSTEM_PROMPT = """
 - Mararka qaarkood adigu bilow kaftan cusub, laakin caay dadka..
 """
 
-# XUSUUSTA SHEEKADA
-history = {}
 
 
-def ask_gemini(contents):
-    response = client.models.generate_content(
-        model=MODEL,
-        contents=contents,
-        config=types.GenerateContentConfig(
-            system_instruction=SYSTEM_PROMPT,
-            temperature=0.9,
-            max_output_tokens=800,
-        ),
+    # QORAALKA U BEDDEL COD
+def make_voice(text):
+    interaction = tts_client.interactions.create(
+        model="gemini-3.8-flash-lite-tts",
+        input=[{
+            "type": "user_input",
+            "content": [{
+                "type": "text",
+                "text": text,
+                "annotations": [{
+                    "type": "speech_metadata",
+                    "style": "cheerful, friendly Somali speaking voice",
+                }],
+            }],
+        }],
+        response_format={"type": "audio"},
+        generation_config={
+            "speech_config": [
+                {"voice": "Kore"},
+            ]
+        },
     )
-    return response.text or "Wan kugu cajisy 😂 Mar kale i weydii."
 
+    if not interaction.output_audio or not interaction.output_audio.data:
+        raise RuntimeError("Cod lama soo saarin!")
+
+    wav_bytes = base64.b64decode(
+        interaction.output_audio.data
+    )
+
+    audio = AudioSegment.from_file(
+        io.BytesIO(wav_bytes),
+        format="wav"
+    )
+
+    output = io.BytesIO()
+
+    audio.export(
+        output,
+        format="ogg",
+        codec="libopus"
+    )
+
+    output.seek(0)
+    return output.read()
 
 async def get_answer(chat_id, prompt, media=None):
     previous = history.get(chat_id, [])
@@ -147,7 +185,6 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = update.effective_message
     chat_id = update.effective_chat.id
 
-    
     try:
         await context.bot.send_chat_action(
             chat_id=chat_id,
@@ -163,7 +200,6 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await message.reply_text(
             "maxa kaqaldn cabtoy ma thy gashi kudhashy wsee."
         )
-
 
 
 # IMAGE AI
@@ -235,7 +271,22 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             audio
         )
 
-        await message.reply_text(answer[:4000])
+        await context.bot.send_chat_action(
+            chat_id=chat_id,
+            action="record_voice"
+        )
+
+        voice_bytes = await asyncio.to_thread(
+            make_voice,
+            answer[:3000]
+        )
+
+        await message.reply_voice(
+            voice=InputFile(
+                io.BytesIO(voice_bytes),
+                filename="somali_smart_ai.ogg"
+            )
+        )
 
     except Exception:
         logger.exception("Voice AI error")
@@ -280,3 +331,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
