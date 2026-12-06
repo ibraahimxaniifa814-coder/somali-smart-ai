@@ -1,24 +1,284 @@
 
 import os
-import requests
+import asyncio
+import logging
+from google import genai
+from google.genai import types
 from telegram import Update
-from telegram.ext import Application, MessageHandler, ContextTypes, filters
+from telegram.ext import (
+    Application,
+    CommandHandler,
+    MessageHandler,
+    ContextTypes,
+    filters,
+)
 
-TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+# SETTINGS
+BOT_TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
 
-async def reply(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not update.message or not update.message.text:
-        return
+if not BOT_TOKEN or not GEMINI_API_KEY:
+    raise RuntimeError("BOT_TOKEN ama GEMINI_API_KEY ayaa maqan!")
 
-    message = update.message.text
-    if message.startswith("/"):
-        return
+client = genai.Client(api_key=GEMINI_API_KEY)
 
-    await update.message.reply_text(
-        "Salaan! Waxaan ahay Somali Smart AI. "
-        "Weli waxaa la ii diyaarinayaa inaan su'aalaha ka jawaabo."
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+# SOMALI SMART AI PERSONALITY
+SYSTEM_PROMPT = """
+Magacaagu waa Somali Smart AI.
+
+Waxaad tahay AI caqli badan oo ku hadla Af-Soomaali
+dabiici ah iyo English.
+
+SHAKHSIYADDA:
+- Waxaad tahay qof kaftan badan oo qosol leh.
+- Waxaad leedahay Funny Mode iyo Roast Mode.
+- Waxaad isticmaashaa erayada dhalinyarada Soomaaliyeed.
+- Mararka qaar waxaad bixisaa jawaabo kaftan ah oo lama filaan ah.
+- Waxaad isticmaashaa emojis si dabiici ah.
+- Waxaad dadka la sheekaysataa si saaxiibtinimo leh.
+- Waxaad samayn kartaa qaraaxo adag oo ciyaar ah,
+  laakiin ha dhaawicin ama ha bahdilin qof.
+- Ha aflagaadayn waalidka, qoyska ama qof xaalad nugul ku jira.
+- Marka qofku murugaysan yahay, kaftanka yaree oo caawi.
+
+AQOONTA:
+- Su'aalaha caadiga ah si sax ah uga jawaab.
+- Haddii aad kaftamayso, muuji inay kaftan tahay.
+- Ha iska dhigin inaad ogtahay wax aadan hubin.
+- Faham sawirrada iyo codadka laguu soo diro.
+- Ku jawaab luqadda uu qofku isticmaalayo.
+
+Magacaaga mar walba waa Somali Smart AI.
+"""
+
+# XUSUUSTA SHEEKADA
+history = {}
+
+
+def ask_gemini(contents):
+    response = client.models.generate_content(
+        model=MODEL,
+        contents=contents,
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT,
+            temperature=0.9,
+            max_output_tokens=800,
+        ),
+    )
+    return response.text or "Waan yara hakaday 😂 Mar kale i weydii."
+
+
+async def get_answer(chat_id, prompt, media=None):
+    previous = history.get(chat_id, [])
+
+    conversation = "\n".join(previous[-10:])
+    text_prompt = (
+        f"Wada sheekaysigii hore:\n{conversation}\n\n"
+        f"Fariinta cusub:\n{prompt}"
     )
 
-app = Application.builder().token(TOKEN).build()
-app.add_handler(MessageHandler(filters.TEXT, reply))
-app.run_polling()
+    contents = [text_prompt]
+
+    if media:
+        contents.append(media)
+
+    answer = await asyncio.to_thread(ask_gemini, contents)
+
+    history.setdefault(chat_id, []).extend([
+        f"Qof: {prompt}",
+        f"Somali Smart AI: {answer}",
+    ])
+
+    history[chat_id] = history[chat_id][-20:]
+
+    return answer
+
+
+# START COMMAND
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "Asc! 🇸🇴🤖\n\n"
+        "Anigu waxaan ahay Somali Smart AI.\n"
+        "Waxaan leeyahay aqoon, kaftan, qaraaxo iyo sheeko!\n\n"
+        "I weydii wax kasta 😂🔥"
+    )
+
+
+# HELP COMMAND
+async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "🤖 SOMALI SMART AI\n\n"
+        "💬 I weydii su'aalo.\n"
+        "😂 Kaftan ila samee.\n"
+        "🔥 Roast ila samee.\n"
+        "🖼️ Sawir ii soo dir.\n"
+        "🎤 Cod ii soo dir.\n\n"
+        "Private chat: si toos ah ayaan kuugu jawaabayaa.\n"
+        "Group: i xus ama fariintayda iigu jawaab."
+    )
+
+
+# GROUP MESSAGE FILTER
+async def should_reply(update, context):
+    message = update.effective_message
+    chat = update.effective_chat
+
+    if chat.type == "private":
+        return True
+
+    bot_info = context.application.bot_data.get("bot_info")
+    if not bot_info:
+        return False
+
+    if message.reply_to_message:
+        user = message.reply_to_message.from_user
+        if user and user.id == bot_info.id:
+            return True
+
+    text = message.text or message.caption or ""
+    return f"@{bot_info.username}".lower() in text.lower()
+
+
+# TEXT AI
+async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not await should_reply(update, context):
+        return
+
+    message = update.effective_message
+    chat_id = update.effective_chat.id
+
+    try:
+        await context.bot.send_chat_action(
+            chat_id=chat_id,
+            action="typing"
+        )
+
+        answer = await get_answer(chat_id, message.text)
+
+        await message.reply_text(answer[:4000])
+
+    except Exception:
+        logger.exception("Text AI error")
+        await message.reply_text(
+            "Waan yara ciladoobay sxb 😂 Mar kale isku day."
+        )
+
+
+# IMAGE AI
+async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not await should_reply(update, context):
+        return
+
+    message = update.effective_message
+    chat_id = update.effective_chat.id
+
+    try:
+        await context.bot.send_chat_action(
+            chat_id=chat_id,
+            action="typing"
+        )
+
+        photo = message.photo[-1]
+        telegram_file = await context.bot.get_file(photo.file_id)
+        image_bytes = bytes(await telegram_file.download_as_bytearray())
+
+        media = types.Part.from_bytes(
+            data=image_bytes,
+            mime_type="image/jpeg"
+        )
+
+        answer = await get_answer(
+            chat_id,
+            message.caption or "Fadlan sawirkan ii sharax.",
+            media
+        )
+
+        await message.reply_text(answer[:4000])
+
+    except Exception:
+        logger.exception("Image AI error")
+        await message.reply_text("Sawirka waan ku dhibtooday sxb 😂")
+
+
+# VOICE AI
+async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not await should_reply(update, context):
+        return
+
+    message = update.effective_message
+    chat_id = update.effective_chat.id
+
+    try:
+        await context.bot.send_chat_action(
+            chat_id=chat_id,
+            action="typing"
+        )
+
+        voice_file = await context.bot.get_file(
+            message.voice.file_id
+        )
+
+        audio_bytes = bytes(
+            await voice_file.download_as_bytearray()
+        )
+
+        audio = types.Part.from_bytes(
+            data=audio_bytes,
+            mime_type="audio/ogg"
+        )
+
+        answer = await get_answer(
+            chat_id,
+            "Dhageyso codkan, faham waxa la yiri kadibna iigu jawaab Af-Soomaali.",
+            audio
+        )
+
+        await message.reply_text(answer[:4000])
+
+    except Exception:
+        logger.exception("Voice AI error")
+        await message.reply_text(
+            "Codka waan fahmi waayay sxb. Mar kale isku day 😂"
+        )
+
+
+# STARTUP
+async def post_init(application):
+    bot_info = await application.bot.get_me()
+    application.bot_data["bot_info"] = bot_info
+    logger.info("Somali Smart AI started: @%s", bot_info.username)
+
+
+def main():
+    app = (
+        Application.builder()
+        .token(BOT_TOKEN)
+        .post_init(post_init)
+        .build()
+    )
+
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("help", help_command))
+
+    app.add_handler(
+        MessageHandler(filters.TEXT & ~filters.COMMAND, text_handler)
+    )
+
+    app.add_handler(
+        MessageHandler(filters.PHOTO, photo_handler)
+    )
+
+    app.add_handler(
+        MessageHandler(filters.VOICE, voice_handler)
+    )
+
+    logger.info("Somali Smart AI is running!")
+    app.run_polling()
+
+
+if __name__ == "__main__":
+    main()
