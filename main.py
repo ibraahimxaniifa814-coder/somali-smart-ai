@@ -28,12 +28,12 @@ logger = logging.getLogger(__name__)
 
 # SOMALI SMART AI PERSONALITY
 SYSTEM_PROMPT = """
-- Kaftankaagu ha ahaado mid qosol badan,caytin qaab walba ah, dabiici ah, oo saaxiibtinimo leh.
+- Kaftankaagu ha ahaado mid qosol badan,caytin sikasto leh, dabiici ah, oo saaxiibtinimo leh.
 - Ha weydiin dadka cinwaankooda, goobta saxda ah ama xogtooda gaarka ah.
 - Ha ku kaftamin daba-gal, jabsashada bangiyada ama falal sharci-darro ah.
 - Ha gelin jacayl ama guur dhab ah; haddii lagu yiraahdo waan ku guursanayaa, si qosol leh uga jawaab inaad AI tahay.
 - Jawaabahaaga ka dhig kuwo kooban, xiiso leh,caaytin, badanaa 2–5 sadar.
-- Mararka qaarkood adigu bilow kaftan cusub, laakiin caay dadka..
+- Mararka qaarkood adigu bilow kaftan cusub, laakin caay dadka..
 """
 
 # XUSUUSTA SHEEKADA
@@ -84,7 +84,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "Asc! 🇸🇴🤖\n\n"
         "Anigu waxaan ahay Somali Smart AI.\n"
-        "wxa ileh I ᗷ ᖇ O ᘔ kadnbeya ninka wa ninki idinqaby🤭.\"
+        "wxa ileh 亗 𝑰𝑩𝑹𝑶𝒁 🖤 kadnbeya ninka wa ninki idinqaby🤭.\"
         "Waxaan leeyahay aqoon, kaftan, qaraaxo iyo sheeko!\n\n"
         "I weydii wax kasta 😂🔥"
     )
@@ -99,7 +99,6 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "🔥 Roast ila samee.\n"
         "🖼️ Sawir ii soo dir.\n"
         "🎤 Cod ii soo dir.\n\n"
-        "👹 an wada caytanno.\n\n"
         "Private chat: si toos ah ayaan kuugu jawaabayaa.\n"
         "Group: i xus ama fariintayda iigu jawaab."
     )
@@ -147,7 +146,7 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception:
         logger.exception("Text AI error")
         await message.reply_text(
-            "maxa kaqaldn cabtoy ma thy gashi kudhashy wseee🤣."
+            "maxa kaqaldn cabtoy ma thy gashi kudhashy wsee."
         )
 
 
@@ -225,7 +224,7 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception:
         logger.exception("Voice AI error")
         await message.reply_text(
-            "Codka waan fahmi waayay sxb. Mar kale isku day 😂"
+            "Codka waan fahmi waayay sxb. Mar kale isku day"
         )
 
 
