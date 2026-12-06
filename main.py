@@ -149,6 +149,18 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "I weydii wax kasta 😂🔥"
     )
 
+# HELP COMMAND
+async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "🤖 SOMALI SMART AI\n\n"
+        "💬 I weydii su'aalo.\n"
+        "😂 Kaftan ila samee.\n"
+        "🔥 Roast ila samee.\n"
+        "🖼️ Sawir ii soo dir.\n"
+        "🎤 Cod ii soo dir.\n\n"
+        "Private chat: si toos ah ayaan kuugu jawaabayaa.\n"
+        "Group: i xus ama fariintayda iigu jawaab."
+    )
 
 
 # GROUP MESSAGE FILTER
