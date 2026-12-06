@@ -13,10 +13,16 @@ from telegram.ext import (
     filters,
 )
 
+
 # SETTINGS
+
+import os
+
 BOT_TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-MODEL = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+
+
 
 if not BOT_TOKEN or not GEMINI_API_KEY:
     raise RuntimeError("BOT_TOKEN ama GEMINI_API_KEY ayaa maqan!")
