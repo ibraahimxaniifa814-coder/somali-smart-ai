@@ -93,7 +93,7 @@ def make_voice(text):
         response_format={"type": "audio"},
         generation_config={
             "speech_config": [
-                {"voice": "Kore"},
+                {"voice": "puck"},
             ]
         },
     )
