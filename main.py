@@ -123,38 +123,63 @@ def make_voice(text):
     output.seek(0)
     return output.read()
 
-# CHAT HISTORY
+
+# CHAT HISTORY + SERVER PROTECTION
 history = {}
+AI_SEMAPHORE = asyncio.Semaphore(5)
+CHAT_LOCKS = {}
 
-# HELISTA JAWAABTA AI
+
+# RATE LIMIT
+from collections import defaultdict
+import time
+
+USER_REQUESTS = defaultdict(list)
+
+async def check_rate_limit(user_id):
+    now = time.monotonic()
+
+    requests = USER_REQUESTS[user_id]
+
+    USER_REQUESTS[user_id] = [
+        t for t in requests if now - t < 10
+    ]
+
+    if len(USER_REQUESTS[user_id]) >= 5:
+        return False
+
+    USER_REQUESTS[user_id].append(now)
+    return True
+
 async def get_answer(chat_id, prompt, media=None):
-    previous = history.get(chat_id, [])
-
-    conversation = "\n".join(previous[-10:])
-
-    text_prompt = (
-        f"Wada sheekaysigii hore:\n{conversation}\n\n"
-        f"Fariinta cusub:\n{prompt}"
+    lock = CHAT_LOCKS.setdefault(
+        chat_id, asyncio.Lock()
     )
 
-    contents = [text_prompt]
+    async with lock:
+        previous = history.get(chat_id, [])
+        conversation = "\n".join(previous[-10:])
 
-    if media:
-        contents.append(media)
+        text_prompt = (
+            f"Wada sheekaysigii hore:\n{conversation}\n\n"
+            f"Fariinta cusub:\n{prompt}"
+        )
 
-    answer = await asyncio.to_thread(
-        ask_gemini,
-        contents
-    )
+        contents = [text_prompt]
 
-    history.setdefault(chat_id, []).extend([
-        f"Qof: {prompt}",
-        f"Somali Smart AI: {answer}",
-    ])
+        if media:
+            contents.append(media)
 
-    history[chat_id] = history[chat_id][-20:]
+        answer = await ask_gemini_safe(contents)
 
-    return answer
+        history.setdefault(chat_id, []).extend([
+            f"Qof: {prompt}",
+            f"Somali Smart AI: {answer}",
+        ])
+
+        history[chat_id] = history[chat_id][-20:]
+
+        return answer
 
 
 
@@ -212,6 +237,17 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = update.effective_message
     chat_id = update.effective_chat.id
 
+    
+    user_id = update.effective_user.id
+
+    if not await check_rate_limit(user_id):
+        await message.reply_text(
+            "⏳ Sxb, wax yar sug! 😂\n"
+            "Waxaad dirtay 5 fariimood 10 ilbiriqsi gudahood."
+        )
+        return
+
+
     try:
         await context.bot.send_chat_action(
             chat_id=chat_id,
@@ -254,7 +290,14 @@ async def photo_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     message = update.effective_message
     chat_id = update.effective_chat.id
+    user_id = update.effective_user.id
 
+    if not await check_rate_limit(user_id):
+        await message.reply_text(
+            "⏳ Sxb, wax yar sug! 😂\n"
+            "Waxaad dirtay 5 fariimood 10 ilbiriqsi gudahood."
+        )
+        return
     try:
         await context.bot.send_chat_action(
             chat_id=chat_id,
@@ -298,7 +341,14 @@ async def voice_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     message = update.effective_message
     chat_id = update.effective_chat.id
+    user_id = update.effective_user.id
 
+    if not await check_rate_limit(user_id):
+        await message.reply_text(
+            "⏳ Sxb, wax yar sug! 😂\n"
+            "Waxaad dirtay 5 fariimood 10 ilbiriqsi gudahood."
+        )
+        return
     try:
         await context.bot.send_chat_action(
             chat_id=chat_id,
