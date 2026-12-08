@@ -63,6 +63,7 @@ CODKA:
 """
  
 
+
 # GEMINI AI
 def ask_gemini(contents):
     response = client.models.generate_content(
@@ -75,6 +76,18 @@ def ask_gemini(contents):
         ),
     )
     return response.text or "Wan kugu cajisy 😂 Mar kale i weydii."
+
+
+# AI SERVER PROTECTION
+AI_SEMAPHORE = asyncio.Semaphore(5)
+CHAT_LOCKS = {}
+
+async def ask_gemini_safe(contents):
+    async with AI_SEMAPHORE:
+        return await asyncio.to_thread(
+            ask_gemini,
+            contents
+        )
 
 
 # QORAALKA U BEDDEL COD
@@ -95,7 +108,7 @@ def make_voice(text):
         response_format={"type": "audio"},
         generation_config={
             "speech_config": [
-                {"voice": "puck"},
+                {"voice": "Puck"},
             ]
         },
     )
@@ -122,6 +135,7 @@ def make_voice(text):
 
     output.seek(0)
     return output.read()
+
 
 
 # CHAT HISTORY + SERVER PROTECTION
